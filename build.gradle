@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Apadev
+//
+// Nimovo TV receiver app.
+//   gradlew assembleDebug     debug APK (with iPhone screen mirroring, :mirror)
+//   gradlew assembleRelease   release APK (no :mirror code; see checkReleaseHasNoMirror)
+//   gradlew copyApk / copyBundle   copy the debug APK / release bundle to build/dist/
+//
+// Release signing is optional. With no key configured the release is built unsigned
+// (sign it yourself, or use the debug build). To sign, either create keystore.properties
+// next to this file (never commit it; see .gitignore) with
+//   storeFile=<path to .jks, relative to this folder or absolute>
+//   storePassword=...   keyAlias=...   keyPassword=...
+// or set the environment variables NIMOVO_TV_STORE_FILE, NIMOVO_TV_STORE_PASSWORD,
+// NIMOVO_TV_KEY_ALIAS and NIMOVO_TV_KEY_PASSWORD.
+plugins {
+    id 'com.android.application' version '8.6.1'
+}
+
+def signingProps = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) {
+    signingFile.withInputStream { signingProps.load(it) }
+}
+def signingValue = { String prop, String env -> signingProps.getProperty(prop) ?: System.getenv(env) }
+def releaseStoreFile = signingValue('storeFile', 'NIMOVO_TV_STORE_FILE')
+def hasReleaseSigning = releaseStoreFile && rootProject.file(releaseStoreFile).exists()
+
+android {
+    namespace 'com.nimovo.tv'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.nimovo.tv'
+        // Android TV 7+; low-latency decoding and the TV's game mode need 11+.
+        minSdk 24
+        targetSdk 36
+        versionCode 5
+        versionName '0.5.0'
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(releaseStoreFile)
+                storePassword signingValue('storePassword', 'NIMOVO_TV_STORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'NIMOVO_TV_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'NIMOVO_TV_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Unsigned when no key is configured (see the header).
+            signingConfig hasReleaseSigning ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Screen renders (src/test/.../ScreenShotsTest): Robolectric needs the merged resources and assets.
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                // A Turkish default locale lower-cases "windows" to "wındows" and breaks native loading.
+                jvmArgs '-Duser.language=en', '-Duser.country=US'
+                maxHeapSize = '2g'
+            }
+        }
+    }
+}
+
+dependencies {
+    // QR on the waiting screen (ADR-058); Apache-2.0
+    implementation 'com.google.zxing:core:3.5.3'
+    // iPhone screen mirroring (:mirror, UxPlay-based, GPL-3.0-only): debug builds only for now.
+    // The Play Store release carries no mirroring code. Only src/debug names :mirror classes
+    // (UxIphoneMirror behind the IphoneMirror interface); src/release has a stand-in that is never
+    // available, so release builds compile and hide the feature. checkReleaseHasNoMirror below
+    // enforces this.
+    debugImplementation project(':mirror')
+    // JVM tests of the pure logic (SourceArbiter, TvFlow, MenuModel, Licences): gradlew testDebugUnitTest
+    testImplementation 'junit:junit:4.13.2'
+    // JVM screen renders of every TV screen (test only, never shipped): Robolectric native graphics.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}
+
+tasks.register('copyApk', Copy) {
+    dependsOn 'assembleDebug'
+    from(layout.buildDirectory.dir('outputs/apk/debug')) {
+        include '*-debug.apk'
+    }
+    into layout.buildDirectory.dir('dist')
+    rename { 'nimovo_tv_debug.apk' }
+}
+
+tasks.register('copyBundle', Copy) {
+    dependsOn 'bundleRelease'
+    from(layout.buildDirectory.dir('outputs/bundle/release')) {
+        include '*-release.aab'
+    }
+    into layout.buildDirectory.dir('dist')
+    rename { 'nimovo_tv_release.aab' }
+}
+
+// The release must carry no :mirror code (the debugImplementation note above): fails
+// when :mirror reaches the release runtime classpath or a com/nimovo/tv/mirror class is compiled
+// into the release. assembleRelease and bundleRelease (so copyBundle) run it first.
+tasks.register('checkReleaseHasNoMirror') {
+    dependsOn 'compileReleaseJavaWithJavac'
+    doLast {
+        def mirrorDeps = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents.findAll {
+            it.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier && it.id.projectPath == ':mirror'
+        }
+        if (!mirrorDeps.isEmpty()) {
+            throw new GradleException('release runtime classpath contains :mirror (GPL); it must stay debug-only')
+        }
+        def classes = fileTree(layout.buildDirectory.dir('intermediates/javac/release')) {
+            include '**/com/nimovo/tv/mirror/**'
+        }
+        if (!classes.isEmpty()) {
+            throw new GradleException('release classes contain com/nimovo/tv/mirror: ' + classes.files.first())
+        }
+        logger.lifecycle('checkReleaseHasNoMirror: release carries no :mirror code')
+    }
+}
+tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach {
+    dependsOn 'checkReleaseHasNoMirror'
+}

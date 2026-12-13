@@ -1,0 +1,38 @@
+Nimovo TV
+Copyright (c) 2026 Apadev
+
+This app is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version. It is distributed in the hope that it will
+be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License below for more details.
+
+This build includes iPhone screen mirroring, which contains code derived from projects
+licensed GPL-3.0 without an "or later" grant (listed below), so this build as a whole can be
+conveyed only under version 3 of the GNU General Public License.
+
+The "Nimovo" name, logo, lockup and banner are trademarks of Apadev and are not covered by the
+GPL.
+
+iPhone screen mirroring contains or is derived from:
+
+- UxPlay lib/ (https://github.com/FDH2/UxPlay), GPL-3.0-or-later; parts LGPL-2.1-or-later;
+  playfair GPL-3.0-only.
+  Copyright (C) 2011-2018 Juho Vaha-Herttua, (c) 2019 dsafa22, (c) 2024 fduncanh,
+  (C) 2019 Florian Draschbacher, (C) 2020 Jaslo Ziska, (c) 2010 Tom Cocagne and the other
+  authors named in each file. The playfair files are built exactly as upstream ships them.
+- llhttp (bundled in UxPlay lib/llhttp), MIT, Copyright Fedor Indutny, 2018.
+- libplist 2.6.0 (https://github.com/libimobiledevice/libplist), LGPL-2.1-or-later,
+  Copyright (c) 2009-2023 Nikias Bassen, (c) 2010-2015 Martin Szulecki, (c) 2008 Zach C. and
+  the other authors named in each file.
+- OpenSSL 3.5 libcrypto (https://github.com/openssl/openssl), Apache-2.0.
+- CastBay (https://github.com/weenas/castbay @ b56aeed), GPL-3.0, (c) CastBay contributors:
+  the native glue, the network announcement, the HEVC check and the device-name rules, ported.
+- Decoder tables and one protocol patch from jqssun's Android receiver (commit a46cca0),
+  GPL-3.0, the tables themselves derived from moonlight-android MediaCodecHelper (GPL-3.0,
+  (c) Moonlight Game Streaming Project). The full repository link of this and every other
+  component is in NOTICE.md and mirror/NOTICE of the source code
+  (https://github.com/hudaiapa88/nimovo-tv).
+
+The exact upstream copyright and licence headers are kept in every upstream file and named in
+the header of every derived file.

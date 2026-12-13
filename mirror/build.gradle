@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (c) 2026 Apadev
+//
+// :mirror - iPhone screen-mirroring receiver for Nimovo TV (ADR-062). Java + JNI over UxPlay's
+// protocol library (pinned in third_party/VERSIONS). Before the first build:
+//   git -c core.autocrlf=false submodule update --init --depth 1
+//                                              (sources at their pins; or mirror/tools/fetch_third_party.sh)
+//   mirror/tools/build_openssl_docker.sh       (libcrypto.a per ABI; Linux/macOS: build_openssl.sh)
+plugins {
+    id 'com.android.library'
+}
+
+def mirrorAbis = ['armeabi-v7a', 'arm64-v8a']
+
+android {
+    namespace 'com.nimovo.tv.mirror'
+    compileSdk 36
+    ndkVersion '27.0.12077973'
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            abiFilters(*mirrorAbis)
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_shared',
+                        '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                cFlags '-fvisibility=hidden'
+                cppFlags '-std=c++17', '-fvisibility=hidden'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The app takes :mirror as debugImplementation only, so no release variant is built: a release
+// build of the app needs neither the third-party sources nor the native toolchain.
+androidComponents {
+    beforeVariants(selector().withBuildType('release')) { variantBuilder ->
+        variantBuilder.enable = false
+    }
+}
+
+dependencies {
+    // JVM unit tests of the pure Java parts (names, TXT, mDNS zone, pairing, profile, session)
+    testImplementation 'junit:junit:4.13.2'
+    // On-device smoke test (receiver starts, NSD registers, clean stop): gradlew :mirror:connectedDebugAndroidTest
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.5.1'
+}
+
+// Fails early with the fix when the fetched sources or the prebuilt libcrypto are missing.
+tasks.register('checkMirrorInputs') {
+    doLast {
+        def missing = []
+        ['UxPlay/lib/raop.c', 'libplist/src/plist.c', 'openssl/Configure'].each {
+            if (!file("third_party/$it").exists()) missing << "third_party/$it (run git -c core.autocrlf=false submodule update --init --depth 1, or tools/fetch_third_party.sh)"
+        }
+        mirrorAbis.each {
+            if (!file("prebuilt/$it/lib/libcrypto.a").exists()) {
+                missing << "prebuilt/$it/lib/libcrypto.a (run tools/build_openssl_docker.sh)"
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException(':mirror is missing inputs:\n  ' + missing.join('\n  '))
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn 'checkMirrorInputs' }

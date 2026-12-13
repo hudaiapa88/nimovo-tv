@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nimovo TV</string>
+    <!-- The one name of this TV: the same string iPhones and the family's list show. -->
+    <string name="tv_display_name" translatable="false">Nimovo TV %1$s</string>
+    <string name="cd_logo" translatable="false">Nimovo</string>
+    <string name="settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_pair_title">Add this TV to your family</string>
+    <string name="home_play_title">Open a game on your phone</string>
+    <!-- Same on Android, the iPhone app and the web: the game's own "Play on the TV" button lists this TV. -->
+    <string name="home_play_line">Tap “Play on the TV” in the game and pick this TV</string>
+    <string name="pair_url" translatable="false">nimovo.store/tv</string>
+    <string name="pair_hint">Scan or enter the code</string>
+    <!-- Where the code goes while nimovo.store has not answered yet (a placeholder, not words). -->
+    <string name="pair_code_pending" translatable="false">••• •••</string>
+    <string name="cd_pair_qr">Code to pair this TV</string>
+    <string name="paired_title">Connected to your family</string>
+    <string name="paired_now">Added to your family</string>
+    <string name="home_no_internet">No internet: the code will appear when it\'s back</string>
+    <string name="iphone_title">iPhone screen mirroring</string>
+    <string name="iphone_hint">Control Center\n→ Screen Mirroring</string>
+    <string name="iphone_unavailable">Not available on this network</string>
+    <string name="net_weak">Weak Wi-Fi signal</string>
+
+    <!-- Streams -->
+    <string name="connecting">Connecting…</string>
+    <string name="lost">Connection lost</string>
+    <string name="lost_retrying">Reconnecting</string>
+    <string name="lost_tip">Drops often? Connect the TV to the router with a cable</string>
+    <string name="iphone_lost_sub">Start Screen Mirroring again on the iPhone</string>
+    <string name="iphone_pin_title">Enter this code on your iPhone</string>
+    <string name="back_hint_home">Back: home</string>
+    <string name="back_hint_cancel">Back: cancel</string>
+
+    <!-- Errors -->
+    <string name="no_network">This TV isn\'t on a network</string>
+    <string name="no_network_action">Network settings</string>
+    <string name="start_failed">Nimovo TV couldn\'t start</string>
+    <string name="try_again">Try again</string>
+    <string name="no_picture">The picture didn\'t arrive</string>
+    <string name="retry_power_hint">Turn the TV off and on</string>
+    <string name="ok">OK</string>
+
+    <!-- Settings panel -->
+    <string name="menu_disconnect">Disconnect</string>
+    <string name="menu_pause">Pause the game</string>
+    <string name="menu_stop_iphone">Stop iPhone mirroring</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
+    <string name="iphone_access">iPhone access</string>
+    <string name="iphone_access_pin">PIN on first connection</string>
+    <string name="iphone_access_open">Anyone</string>
+    <string name="menu_unpair">Remove from the family</string>
+    <string name="about">About</string>
+
+    <!-- Unpair dialog -->
+    <string name="unpair_ask">Remove this TV from the family?</string>
+    <string name="unpair_yes">Remove</string>
+    <string name="unpair_keep">Cancel</string>
+    <string name="unpair_failed">Couldn\'t remove. Check the internet.</string>
+
+    <!-- About -->
+    <string name="about_version">Nimovo TV · Version %1$s</string>
+    <string name="about_open_source">Open source · GPL-3.0</string>
+    <string name="about_source">Source code</string>
+    <!-- The public GPL source repository (ADR-062 step 5): About shows it as a QR in mirror builds. -->
+    <string name="about_source_url" translatable="false">https://github.com/hudaiapa88/nimovo-tv</string>
+    <string name="about_licences">Licences</string>
+    <string name="about_trademark">iPhone and iPad are trademarks of Apple Inc. Nimovo is not affiliated with Apple.</string>
+    <string name="advanced">Advanced</string>
+    <string name="low_latency">Low latency</string>
+    <string name="tech_details">Technical details</string>
+    <!-- Technical details overlay (About, Advanced) -->
+    <string name="stats_picture">%1$d×%2$d · %3$.0f fps</string>
+    <string name="stats_lag">Delay (phone to screen): %s</string>
+    <string name="stats_round_trip">Round trip: %d ms</string>
+    <string name="stats_frames">Frames %1$d · lost %2$d · %3$.1f MB</string>
+    <string name="stats_decoder">Decoder delay: %s</string>
+    <string name="stats_audio">Sound delay: %s</string>
+    <string name="stats_ms">%.0f ms</string>
+    <string name="stats_iphone" translatable="false">iPhone · %s</string>
+</resources>

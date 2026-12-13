@@ -1,0 +1,5 @@
+# Patches are applied to LF sources and the scripts run in Linux containers: never CRLF.
+*.patch  -text
+*.sh     text eol=lf
+Dockerfile text eol=lf
+VERSIONS text eol=lf

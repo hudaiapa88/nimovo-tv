@@ -1,0 +1,317 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 9e94b01..76d392b 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -21,6 +21,7 @@
+ #include <assert.h>
+ #include <stdbool.h>
+ #include <errno.h>
++#include <poll.h>
+ 
+ #include "httpd.h"
+ #include "netutils.h"
+@@ -371,9 +372,7 @@ httpd_thread(void *arg)
+     assert(httpd);
+ 
+     while (1) {
+-        fd_set rfds;
+-        struct timeval tv;
+-        int nfds = 0;
++        struct pollfd poll_fds[MAX_CONNECTIONS + 2];
+         int nfds_set = 0;
+         time_t now = time(NULL);
+ 
+@@ -384,29 +383,18 @@ httpd_thread(void *arg)
+         }
+         MUTEX_UNLOCK(httpd->run_mutex);
+ 
+-        /* Set timeout value to 5ms */
+-        tv.tv_sec = 1;
+-        tv.tv_usec = 5000;
+-
+-        /* Get the correct nfds value and set rfds */
+-        FD_ZERO(&rfds);
+-        if (httpd->open_connections < httpd->max_connections) {
+-            if (httpd->server_fd4 != -1) {
+-                FD_SET(httpd->server_fd4, &rfds);
+-                if (nfds <= httpd->server_fd4) {
+-                    nfds = httpd->server_fd4+1;
+-                }
+-            }
+-            if (httpd->server_fd6 != -1) {
+-                FD_SET(httpd->server_fd6, &rfds);
+-                if (nfds <= httpd->server_fd6) {
+-                    nfds = httpd->server_fd6+1;
+-                }
+-            }
+-        }
++        /* poll() has no FD_SETSIZE limit; accepted sockets can have high fd numbers. */
++        poll_fds[0] = (struct pollfd) {
++            .fd = httpd->open_connections < httpd->max_connections ? httpd->server_fd4 : -1,
++            .events = POLLIN,
++        };
++        poll_fds[1] = (struct pollfd) {
++            .fd = httpd->open_connections < httpd->max_connections ? httpd->server_fd6 : -1,
++            .events = POLLIN,
++        };
+         for (int i = 0; i < httpd->max_connections; i++) {
+-            int socket_fd;
+             http_connection_t *connection = &httpd->connections[i];
++            poll_fds[i + 2] = (struct pollfd) { .fd = -1, .events = POLLIN };
+             if (!connection->connected) {
+                 continue;
+             }
+@@ -421,26 +409,27 @@ httpd_thread(void *arg)
+                 httpd_remove_connection(httpd, connection, 0);
+                 continue;
+             }
+-            socket_fd = connection->socket_fd;
+-            FD_SET(socket_fd, &rfds);
+-            if (nfds <= socket_fd) {
+-                nfds = socket_fd + 1;
+-            }
++            poll_fds[i + 2].fd = connection->socket_fd;
+         }
+ 
+-        nfds_set = select(nfds, &rfds, NULL, NULL, &tv);
++        nfds_set = poll(poll_fds, httpd->max_connections + 2, 1005);
+         if (nfds_set == 0) {
+             /* Timeout happened */
+             continue;
+         } else if (nfds_set == -1) {
+             int sock_err = SOCKET_GET_ERROR();
+             logger_log(httpd->logger, LOGGER_ERR,
+-                       "httpd error in select: %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
++                       "httpd error in poll: %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
++            break;
++        }
++
++        if ((poll_fds[0].revents | poll_fds[1].revents) & (POLLERR | POLLHUP | POLLNVAL)) {
++            logger_log(httpd->logger, LOGGER_ERR, "httpd listener poll reported an invalid socket state");
+             break;
+         }
+ 
+         if (httpd->open_connections < httpd->max_connections &&
+-            httpd->server_fd4 != -1 && FD_ISSET(httpd->server_fd4, &rfds)) {
++            httpd->server_fd4 != -1 && (poll_fds[0].revents & POLLIN)) {
+             int ret = httpd_accept_connection(httpd, httpd->server_fd4, 0);
+             if (ret == -1) {
+                 logger_log(httpd->logger, LOGGER_ERR, "httpd error in accept ipv4");
+@@ -450,7 +439,7 @@ httpd_thread(void *arg)
+             }
+         }
+         if (httpd->open_connections < httpd->max_connections &&
+-            httpd->server_fd6 != -1 && FD_ISSET(httpd->server_fd6, &rfds)) {
++            httpd->server_fd6 != -1 && (poll_fds[1].revents & POLLIN)) {
+             int ret = httpd_accept_connection(httpd, httpd->server_fd6, 1);
+             if (ret == -1) {
+                 logger_log(httpd->logger, LOGGER_ERR, "httpd error in accept ipv6");
+@@ -466,7 +455,7 @@ httpd_thread(void *arg)
+             if (!connection->connected) {
+                 continue;
+             }
+-            if (!FD_ISSET(connection->socket_fd, &rfds)) {
++            if (!(poll_fds[i + 2].revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL))) {
+                 continue;
+             }
+             /* If not in the middle of request, allocate one */
+@@ -486,7 +475,7 @@ httpd_thread(void *arg)
+                     if (!connection->connected || !connection->socket_fd) {
+                         continue;
+                     }
+-                    if (!FD_ISSET(connection->socket_fd, &rfds)) {
++                    if (!(poll_fds[i + 2].revents & POLLIN)) {
+                         logger_log(httpd->logger, LOGGER_DEBUG, "connection %d type %d socket %d  conn %p %s", i,
+                                    connection->type, connection->socket_fd,
+                                    connection->user_data, typename [connection->type]);
+diff --git a/lib/raop_rtp.c b/lib/raop_rtp.c
+index a507fec..350a16c 100644
+--- a/lib/raop_rtp.c
++++ b/lib/raop_rtp.c
+@@ -21,6 +21,7 @@
+ #include <assert.h>
+ #include <errno.h>
+ #include <stdbool.h>
++#include <poll.h>
+ 
+ #include "raop_rtp.h"
+ #include "raop.h"
+@@ -261,6 +262,10 @@ raop_rtp_init_sockets(raop_rtp_t *raop_rtp, int use_ipv6)
+     raop_rtp->data_lport = dport;
+     logger_log(raop_rtp->logger, LOGGER_DEBUG, "raop_rtp local control port socket %d port UDP %d", csock, cport);
+     logger_log(raop_rtp->logger, LOGGER_DEBUG, "raop_rtp local data port    socket %d port UDP %d", dsock, dport);
++    if (csock >= 1024 || dsock >= 1024) {
++        logger_log(raop_rtp->logger, LOGGER_WARNING,
++                   "RAOP RTP sockets use high descriptors: control %d, data %d", csock, dsock);
++    }
+     return 0;
+ 
+     sockets_cleanup:
+@@ -435,39 +440,33 @@ raop_rtp_thread_udp(void *arg)
+     }
+     
+     while(1) {
+-        fd_set rfds;
+-        struct timeval tv;
+          /* Check if we are still running and process callbacks */
+         if (raop_rtp_process_events(raop_rtp, NULL)) {
+             break;
+         }
+ 
+-        /* Set timeout value to 5ms */
+-        tv.tv_sec = 0;
+-        tv.tv_usec = 5000;
+-
+-        /* Get the correct nfds value */
+-        int nfds = raop_rtp->csock+1;
+-        if (raop_rtp->dsock >= nfds)
+-            nfds = raop_rtp->dsock+1;
+-
+-        /* Set rfds and call select */
+-        FD_ZERO(&rfds);
+-        FD_SET(raop_rtp->csock, &rfds);
+-        FD_SET(raop_rtp->dsock, &rfds);
+-
+-        int ret = select(nfds, &rfds, NULL, NULL, &tv);
++        /* poll() has no FD_SETSIZE limit; Android may allocate sockets above fd 1023. */
++        struct pollfd poll_fds[2] = {
++            { .fd = raop_rtp->csock, .events = POLLIN },
++            { .fd = raop_rtp->dsock, .events = POLLIN },
++        };
++        int ret = poll(poll_fds, 2, 5);
+         if (ret == 0) {
+             /* Timeout happened */
+             continue;
+         } else if (ret == -1) {
+             int sock_err = SOCKET_GET_ERROR();
+             logger_log(raop_rtp->logger, LOGGER_ERR,
+-                       "raop_rtp error in select %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
++                       "raop_rtp error in poll %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
+             break;
+         }
+ 
+-        if (FD_ISSET(raop_rtp->csock, &rfds)) {
++        if ((poll_fds[0].revents | poll_fds[1].revents) & POLLNVAL) {
++            logger_log(raop_rtp->logger, LOGGER_ERR, "raop_rtp poll reported an invalid socket");
++            break;
++        }
++
++        if (poll_fds[0].revents & (POLLIN | POLLERR | POLLHUP)) {
+             if (got_remote_control_saddr== false) {
+                 saddrlen = sizeof(saddr);
+                 packetlen = recvfrom(raop_rtp->csock, (char *) packet, sizeof(packet), 0,
+@@ -486,6 +485,9 @@ raop_rtp_thread_udp(void *arg)
+                            "raop_rtp error in recvfrom  %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
+                 continue;
+             }
++            if (packetlen <= 0) {
++                continue;
++            }
+             int type_c = packet[1] & ~0x80;
+             logger_log(raop_rtp->logger, LOGGER_DEBUG, "\nraop_rtp type_c 0x%02x, packetlen = %d", type_c, packetlen);
+ 
+@@ -583,7 +585,7 @@ raop_rtp_thread_udp(void *arg)
+          * so its dequeuing should be delayed until the first rtp sync has occurred */
+ 
+ 
+-        if (FD_ISSET(raop_rtp->dsock, &rfds)) {
++        if (poll_fds[1].revents & (POLLIN | POLLERR | POLLHUP)) {
+             if (!raop_rtp->initial_sync && !video_arrival_offset) {
+                 video_arrival_offset = raop_ntp_get_video_arrival_offset(raop_rtp->ntp);
+             }
+@@ -598,6 +600,9 @@ raop_rtp_thread_udp(void *arg)
+             packetlen = kernel_timestamp_session_recv(raop_rtp->rtp_session_dsock, (char *) packet, sizeof(packet),
+                                                       NULL, NULL, &recv_time_kernel, &recv_time_clock);
+ 
++            if (packetlen < 0) {
++                continue;
++            }
+             if (packetlen < 12)  {
+                 if (logger_debug) {
+                     char *str = utils_data_to_string(packet, packetlen, 16);
+diff --git a/lib/raop_rtp_mirror.c b/lib/raop_rtp_mirror.c
+index 3abdda2..b65b71a 100644
+--- a/lib/raop_rtp_mirror.c
++++ b/lib/raop_rtp_mirror.c
+@@ -23,6 +23,7 @@
+ #include <assert.h>
+ #include <errno.h>
+ #include <stdbool.h>
++#include <poll.h>
+ 
+ #include "raop.h"
+ #include "netutils.h"
+@@ -203,8 +204,6 @@ raop_rtp_mirror_thread(void *arg)
+     bool first_packet = true;
+     
+     while (1) {
+-        fd_set rfds;
+-        struct timeval tv;
+         MUTEX_LOCK(raop_rtp_mirror->run_mutex);
+         if (!raop_rtp_mirror->running) {
+             MUTEX_UNLOCK(raop_rtp_mirror->run_mutex);
+@@ -213,34 +212,30 @@ raop_rtp_mirror_thread(void *arg)
+         }
+         MUTEX_UNLOCK(raop_rtp_mirror->run_mutex);
+ 
+-        /* Set timeout valu to 5ms */
+-        tv.tv_sec = 0;
+-        tv.tv_usec = 5000;
+-
+-        /* Get the correct nfds value and set rfds */
+-        FD_ZERO(&rfds);
+-        int nfds = 0;
+-        if (stream_fd == -1) {
+-            FD_SET(raop_rtp_mirror->mirror_data_sock, &rfds);
+-            nfds = raop_rtp_mirror->mirror_data_sock+1;
+-        } else {
+-            FD_SET(stream_fd, &rfds);
+-            nfds = stream_fd+1;
+-        }
+-        int ret = select(nfds, &rfds, NULL, NULL, &tv);
++        /* poll() also supports high-numbered descriptors on Android. */
++        struct pollfd poll_fd = {
++            .fd = stream_fd == -1 ? raop_rtp_mirror->mirror_data_sock : stream_fd,
++            .events = POLLIN,
++        };
++        int ret = poll(&poll_fd, 1, 5);
+         if (ret == 0) {
+             /* Timeout happened */
+             continue;
+         } else if (ret == -1) {
+             int sock_err = SOCKET_GET_ERROR();
+             logger_log(raop_rtp_mirror->logger, LOGGER_ERR,
+-                       "raop_rtp_mirror error in select %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
++                       "raop_rtp_mirror error in poll %d %s", sock_err, SOCKET_ERROR_STRING(sock_err));
++            break;
++        }
++
++        if (poll_fd.revents & POLLNVAL) {
++            logger_log(raop_rtp_mirror->logger, LOGGER_ERR, "raop_rtp_mirror poll reported an invalid socket");
+             break;
+         }
+ 
+         if (stream_fd == -1 &&
+ 	    (raop_rtp_mirror && raop_rtp_mirror->mirror_data_sock >= 0) &&
+-            FD_ISSET(raop_rtp_mirror->mirror_data_sock, &rfds)) {
++            (poll_fd.revents & (POLLIN | POLLERR | POLLHUP))) {
+             struct sockaddr_storage saddr;
+             socklen_t saddrlen = 0;
+             logger_log(raop_rtp_mirror->logger, LOGGER_DEBUG, "raop_rtp_mirror accepting client");
+@@ -294,7 +289,7 @@ raop_rtp_mirror_thread(void *arg)
+             readstart = 0;
+         }
+ 
+-        if (stream_fd != -1 && FD_ISSET(stream_fd, &rfds)) {
++        if (stream_fd != -1 && (poll_fd.revents & (POLLIN | POLLERR | POLLHUP))) {
+ 
+             // The first 128 bytes are some kind of header for the payload that follows
+             while (payload == NULL && readstart < 128) {
+@@ -307,7 +302,6 @@ raop_rtp_mirror_thread(void *arg)
+             if (payload == NULL && ret == 0) {
+                 logger_log(raop_rtp_mirror->logger, LOGGER_DEBUG,
+                            "raop_rtp_mirror tcp socket was closed by client (recv returned 0); got %d bytes of 128 byte header",readstart);
+-                FD_CLR(stream_fd, &rfds);
+                 stream_fd = -1;
+                 continue;
+             } else if (payload == NULL && ret == -1) {

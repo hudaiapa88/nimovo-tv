@@ -1,0 +1,8 @@
+# Pinned third-party sources for the :mirror module (Nimovo TV iPhone screen mirroring).
+# SPDX-License-Identifier: GPL-3.0-or-later
+# These are git submodules at mirror/third_party/<name> (git submodule update --init --depth 1);
+# mirror/tools/fetch_third_party.sh fetches the same commits for a source archive without git.
+# Keep this file and the submodule commits in step. Format: name  url  commit  note
+UxPlay    https://github.com/FDH2/UxPlay.git                6bcf38ee941127c4985ca77e8c91f4a33a9efe62  master 2026-12-12 (after v1.73.7); GPL-3.0-or-later; only lib/ is built
+libplist  https://github.com/libimobiledevice/libplist.git  2117b8fdb6b4096455bd2041a63e59a028120136  tag 2.6.0; LGPL-2.1-or-later
+openssl   https://github.com/openssl/openssl.git            openssl-3.5.10                            tag openssl-3.5.10 (3.5 LTS); Apache-2.0; only libcrypto.a, built by tools/build_openssl_docker.sh

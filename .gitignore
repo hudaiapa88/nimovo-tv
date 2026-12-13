@@ -1,0 +1,26 @@
+# Build outputs
+build/
+.gradle/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+captures/
+
+# Local machine settings and IDE files
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing material: never commit
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+google-services.json
+play-service-account*.json
+
+# OpenSSL libcrypto built by mirror/tools/build_openssl*.sh
+mirror/prebuilt/

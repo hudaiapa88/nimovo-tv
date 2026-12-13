@@ -1,0 +1,38 @@
+Nimovo TV iPhone screen mirroring (:mirror)
+SPDX-License-Identifier: GPL-3.0-only
+Copyright (c) 2026 Apadev
+
+This module is free software under the GNU General Public License, version 3 only
+(GPL-3.0-only); the full text is in LICENSE next to this file. Parts of it are derived from
+code licensed GPL-3.0 without an "or later" grant (CastBay, jqssun's receiver,
+moonlight-android, UxPlay lib/playfair), so the module as a whole, and any app that links it,
+can be conveyed only under GPL-3.0. New code written for it is offered under
+GPL-3.0-or-later where its own header says so. Any app that links this module is a combined
+work under the GPL: whoever ships that app must offer its complete corresponding source. The app currently depends on this module in debug builds only
+(../build.gradle); the Play Store release carries none of it.
+
+It contains or is derived from:
+
+- UxPlay lib/ (https://github.com/FDH2/UxPlay, pinned in third_party/VERSIONS), GPL-3.0-or-later;
+  parts LGPL-2.1-or-later; lib/playfair GPL-3.0-only (lib/playfair/LICENSE.md). Copyright (C) 2011-2018 Juho Vaha-Herttua, (c) 2019 dsafa22,
+  (c) 2024 fduncanh, (C) 2019 Florian Draschbacher, (C) 2020 Jaslo Ziska, (c) 2010 Tom Cocagne
+  and the other authors named in each file. lib/playfair, lib/fairplay_v2
+  and lib/fairplay_playfair.c are built exactly as upstream ships them. Local changes:
+  patches/*.patch (see patches/README.md).
+- llhttp (bundled in UxPlay lib/llhttp), MIT, Copyright Fedor Indutny, 2018.
+- libplist 2.6.0 (https://github.com/libimobiledevice/libplist), LGPL-2.1-or-later,
+  Copyright (c) 2009-2023 Nikias Bassen, (c) 2010-2015 Martin Szulecki,
+  (c) 2008 Zach C. and the other authors named in each file.
+- OpenSSL 3.5 libcrypto (https://github.com/openssl/openssl), Apache-2.0; its licence text
+  is copied to prebuilt/<abi>/OPENSSL_LICENSE.txt by the build.
+- CastBay (https://github.com/weenas/castbay @ b56aeed), GPL-3.0, (c) CastBay contributors:
+  the JNI glue, the NsdManager publisher, the mDNS responder and zone, the HEVC probe and its
+  self-test clip, the device-name rules and the CMake build, ported to Java/C++ (each file's
+  header names its source).
+- jqssun/android-airplay-server (https://github.com/jqssun/android-airplay-server @ a46cca0),
+  GPL-3.0: decoder quirk tables (DecoderQuirks.java), themselves derived from
+  moonlight-android MediaCodecHelper (GPL-3.0, (c) Moonlight Game Streaming Project), and
+  patches/0003.
+
+The exact upstream copyright and licence headers are kept in every upstream file and named in
+the header of every derived file.

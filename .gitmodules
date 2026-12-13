@@ -1,0 +1,12 @@
+[submodule "mirror/third_party/UxPlay"]
+	path = mirror/third_party/UxPlay
+	url = https://github.com/FDH2/UxPlay.git
+	shallow = true
+[submodule "mirror/third_party/libplist"]
+	path = mirror/third_party/libplist
+	url = https://github.com/libimobiledevice/libplist.git
+	shallow = true
+[submodule "mirror/third_party/openssl"]
+	path = mirror/third_party/openssl
+	url = https://github.com/openssl/openssl.git
+	shallow = true

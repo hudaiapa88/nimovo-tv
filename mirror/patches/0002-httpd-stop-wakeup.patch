@@ -1,0 +1,110 @@
+diff --git a/lib/httpd.c b/lib/httpd.c
+index 76d392b..945045a 100644
+--- a/lib/httpd.c
++++ b/lib/httpd.c
+@@ -22,6 +22,8 @@
+ #include <stdbool.h>
+ #include <errno.h>
+ #include <poll.h>
++#include <sys/eventfd.h>
++#include <unistd.h>
+ 
+ #include "httpd.h"
+ #include "netutils.h"
+@@ -50,6 +52,7 @@ struct http_connection_s {
+ typedef struct http_connection_s http_connection_t;
+ 
+ struct httpd_s {
++    int stop_fd;
+     logger_t *logger;
+     httpd_callbacks_t callbacks;
+     int max_connections;
+@@ -167,6 +170,7 @@ httpd_init(logger_t *logger, httpd_callbacks_t *callbacks, int nohold)
+         return NULL;
+     }
+ 
++    httpd->stop_fd = -1;
+     httpd->nohold = (nohold ? 1 : 0);
+     httpd->max_connections = MAX_CONNECTIONS;  
+     httpd->connections = calloc(httpd->max_connections, sizeof(http_connection_t));
+@@ -202,6 +206,7 @@ httpd_destroy(httpd_t *httpd)
+ {
+     if (httpd) {
+         httpd_stop(httpd);
++        if (httpd->stop_fd >= 0) close(httpd->stop_fd);
+ 	MUTEX_DESTROY(httpd->run_mutex);
+         free(httpd->connections);
+         free(httpd);
+@@ -372,7 +377,7 @@ httpd_thread(void *arg)
+     assert(httpd);
+ 
+     while (1) {
+-        struct pollfd poll_fds[MAX_CONNECTIONS + 2];
++        struct pollfd poll_fds[MAX_CONNECTIONS + 3];
+         int nfds_set = 0;
+         time_t now = time(NULL);
+ 
+@@ -392,6 +397,10 @@ httpd_thread(void *arg)
+             .fd = httpd->open_connections < httpd->max_connections ? httpd->server_fd6 : -1,
+             .events = POLLIN,
+         };
++        poll_fds[httpd->max_connections + 2] = (struct pollfd) {
++            .fd = httpd->stop_fd,
++            .events = POLLIN,
++        };
+         for (int i = 0; i < httpd->max_connections; i++) {
+             http_connection_t *connection = &httpd->connections[i];
+             poll_fds[i + 2] = (struct pollfd) { .fd = -1, .events = POLLIN };
+@@ -412,7 +421,7 @@ httpd_thread(void *arg)
+             poll_fds[i + 2].fd = connection->socket_fd;
+         }
+ 
+-        nfds_set = poll(poll_fds, httpd->max_connections + 2, 1005);
++        nfds_set = poll(poll_fds, httpd->max_connections + 3, 1005);
+         if (nfds_set == 0) {
+             /* Timeout happened */
+             continue;
+@@ -423,6 +432,10 @@ httpd_thread(void *arg)
+             break;
+         }
+ 
++        if (httpd->stop_fd >= 0 &&
++            (poll_fds[httpd->max_connections + 2].revents & POLLIN)) {
++            break;
++        }
+         if ((poll_fds[0].revents | poll_fds[1].revents) & (POLLERR | POLLHUP | POLLNVAL)) {
+             logger_log(httpd->logger, LOGGER_ERR, "httpd listener poll reported an invalid socket state");
+             break;
+@@ -693,6 +706,14 @@ httpd_start(httpd_t *httpd, unsigned short *port)
+     logger_log(httpd->logger, LOGGER_INFO, "Initialized server socket(s)");
+ 
+     /* Set values correctly and create new thread */
++    // Wake the listener immediately on stop instead of waiting for its poll timeout.
++    if (httpd->stop_fd < 0) {
++        httpd->stop_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
++        if (httpd->stop_fd < 0) {
++            logger_log(httpd->logger, LOGGER_WARNING,
++                       "Could not create HTTP stop wakeup: %s", strerror(errno));
++        }
++    }
+     httpd->running = 1;
+     httpd->joined = 0;
+     THREAD_CREATE(httpd->thread, httpd_thread, httpd);
+@@ -728,9 +749,17 @@ httpd_stop(httpd_t *httpd)
+     httpd->running = 0;
+     MUTEX_UNLOCK(httpd->run_mutex);
+ 
++    if (httpd->stop_fd >= 0) {
++        // If the signal fails, poll still exits at its original timeout.
++        eventfd_write(httpd->stop_fd, 1);
++    }
+     THREAD_JOIN(httpd->thread);
+ 
+     MUTEX_LOCK(httpd->run_mutex);
++    if (httpd->stop_fd >= 0) {
++        close(httpd->stop_fd);
++        httpd->stop_fd = -1;
++    }
+     httpd->joined = 1;
+     MUTEX_UNLOCK(httpd->run_mutex);
+ }

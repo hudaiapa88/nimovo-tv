@@ -1,0 +1,97 @@
+Subject: [PATCH] pin access: refuse senders that did not pin-pair or verify a registered key
+
+With a pin set (use_pin), legacy POST /pair-setup is refused (403); pair-verify checks the
+client's key on every attempt unless the same connection just finished pair-setup-pin; and
+SETUP is refused (403) unless pair-verify on this connection finished after passing that check.
+Before: pair-setup, or a second pair-verify after a refused one, or no pairing at all (legacy
+SETUP) skipped check_register, so a LAN client could mirror without the pin.
+SPDX-License-Identifier: GPL-3.0-or-later
+---
+
+diff --git a/lib/raop.c b/lib/raop.c
+index 815bac4..a2c31f1 100644
+--- a/lib/raop.c
++++ b/lib/raop.c
+@@ -122,6 +122,11 @@ struct raop_conn_s {
+     bool authenticated;
+     bool have_active_remote;
+     sdp_t *sdp;
++    /* pin access control (use_pin): this connection finished pair-setup-pin; its last
++     * pair-verify step 1 passed the registered-client check; that pair-verify finished */
++    bool pin_paired;
++    bool verify_admitted;
++    bool pair_verified;
+ };
+ typedef struct raop_conn_s raop_conn_t;
+ 
+diff --git a/lib/raop_handlers.h b/lib/raop_handlers.h
+index 8c604f6..de5de62 100644
+--- a/lib/raop_handlers.h
++++ b/lib/raop_handlers.h
+@@ -423,6 +423,7 @@ raop_handler_pairsetup_pin(raop_conn_t *conn,
+             logger_log(raop->logger, LOGGER_DEBUG, "pair-pin-setup success\n");
+         }
+         pairing_session_set_setup_status(conn->session);
++        conn->pin_paired = true;
+         plist_t res_root_node = plist_new_dict();
+         plist_t res_epk_node = plist_new_data((const char *) epk, 32);
+         plist_t res_authtag_node = plist_new_data((const char *) authtag, 16);
+@@ -447,6 +448,12 @@ raop_handler_pairsetup(raop_conn_t *conn,
+     //const char *data;
+     int datalen = 0;
+ 
++    if (raop->use_pin) {
++        /* pin required: legacy pair-setup would skip both the pin and the registered-client check */
++        logger_log(raop->logger, LOGGER_INFO, "pair-setup refused: this receiver requires pin pairing");
++        http_response_init(response, "RTSP/1.0", 403, "Forbidden");
++        return;
++    }
+     //data =
+     http_request_get_data(request, &datalen);
+     if (datalen != 32) {
+@@ -492,6 +499,13 @@ raop_handler_pairverify(raop_conn_t *conn,
+     }
+     switch (data[0]) {
+     case 1:
++        conn->verify_admitted = false;
++        conn->pair_verified = false;
++        if (raop->use_pin) {
++            /* a refused or abandoned attempt leaves the session in STATUS_HANDSHAKE; that must not
++             * let the next attempt skip the check. Only a pin pairing on this connection does. */
++            register_check = !conn->pin_paired;
++        }
+         if (datalen != 4 + X25519_KEY_SIZE + ED25519_KEY_SIZE) {
+             logger_log(raop->logger, LOGGER_ERR, "Invalid pair-verify data");
+             return;
+@@ -520,6 +534,7 @@ raop_handler_pairverify(raop_conn_t *conn,
+                 return;
+             }
+         }
++        conn->verify_admitted = true;
+         *response_data = calloc(1, sizeof(public_key) + sizeof(signature));
+         if (*response_data) {
+             http_response_add_header(response, "Content-Type", "application/octet-stream");
+@@ -540,7 +555,8 @@ raop_handler_pairverify(raop_conn_t *conn,
+             http_response_set_disconnect(response, 1);
+             return;
+         }
+-        logger_log(raop->logger, LOGGER_DEBUG, "pair-verify: signature is verified");	    
++        logger_log(raop->logger, LOGGER_DEBUG, "pair-verify: signature is verified");
++        conn->pair_verified = conn->verify_admitted;	    
+         http_response_add_header(response, "Content-Type", "application/octet-stream");
+         break;
+     }
+@@ -731,6 +747,13 @@ raop_handler_setup(raop_conn_t *conn,
+     unsigned char aeskey[AES_KEY_SIZE] = { 0 };	
+     
+     raop_t *raop = conn->raop;
++    if (raop->use_pin && !conn->pair_verified) {
++        /* without this a sender that skips pairing altogether is set up in legacy mode */
++        logger_log(raop->logger, LOGGER_INFO, "SETUP refused: no verified pairing on this connection");
++        http_response_init(response, "RTSP/1.0", 403, "Forbidden");
++        http_response_set_disconnect(response, 1);
++        return;
++    }
+     const char *dacp_id = NULL;
+     const char *active_remote_header = NULL;
+     bool logger_debug = (logger_get_level(raop->logger) >= LOGGER_DEBUG);

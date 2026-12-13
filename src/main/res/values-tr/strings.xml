@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nimovo TV</string>
+    <string name="settings">Ayarlar</string>
+
+    <!-- Home -->
+    <string name="home_pair_title">Bu TV\'yi ailene bağla</string>
+    <string name="home_play_title">Telefonda bir oyun aç</string>
+    <string name="home_play_line">Oyunda “TV\'de oyna”ya bas, bu TV\'yi seç</string>
+    <string name="pair_hint">Okut ya da kodu gir</string>
+    <string name="cd_pair_qr">Bu TV\'yi eşleştirme kodu</string>
+    <string name="paired_title">Ailene bağlı</string>
+    <string name="paired_now">Ailene eklendi</string>
+    <string name="home_no_internet">İnternet yok: geri gelince kod görünür</string>
+    <string name="iphone_title">iPhone ekran yansıtma</string>
+    <string name="iphone_hint">Denetim Merkezi\n→ Ekran Yansıtma</string>
+    <string name="iphone_unavailable">Bu ağda kullanılamıyor</string>
+    <string name="net_weak">Wi-Fi sinyali zayıf</string>
+
+    <!-- Streams -->
+    <string name="connecting">Bağlanıyor…</string>
+    <string name="lost">Bağlantı koptu</string>
+    <string name="lost_retrying">Yeniden bağlanıyor</string>
+    <string name="lost_tip">Sık kopuyorsa TV\'yi kabloyla modeme bağla</string>
+    <string name="iphone_lost_sub">iPhone\'da Ekran Yansıtma\'yı yeniden başlat</string>
+    <string name="iphone_pin_title">Bu kodu iPhone\'una gir</string>
+    <string name="back_hint_home">Geri: ana ekran</string>
+    <string name="back_hint_cancel">Geri: vazgeç</string>
+
+    <!-- Errors -->
+    <string name="no_network">Bu TV bir ağa bağlı değil</string>
+    <string name="no_network_action">Ağ ayarları</string>
+    <string name="start_failed">Nimovo TV başlatılamadı</string>
+    <string name="try_again">Yeniden dene</string>
+    <string name="no_picture">Görüntü gelmedi</string>
+    <string name="retry_power_hint">TV\'yi kapatıp aç</string>
+    <string name="ok">Tamam</string>
+
+    <!-- Settings panel -->
+    <string name="menu_disconnect">Bağlantıyı kes</string>
+    <string name="menu_pause">Oyunu duraklat</string>
+    <string name="menu_stop_iphone">iPhone yansıtmayı durdur</string>
+    <string name="switch_on">Açık</string>
+    <string name="switch_off">Kapalı</string>
+    <string name="iphone_access">iPhone erişimi</string>
+    <string name="iphone_access_pin">İlk bağlantıda PIN</string>
+    <string name="iphone_access_open">Herkes</string>
+    <string name="menu_unpair">Aileden kaldır</string>
+    <string name="about">Hakkında</string>
+
+    <!-- Unpair dialog -->
+    <string name="unpair_ask">Bu TV aileden kaldırılsın mı?</string>
+    <string name="unpair_yes">Kaldır</string>
+    <string name="unpair_keep">Vazgeç</string>
+    <string name="unpair_failed">Kaldırılamadı. İnterneti kontrol et.</string>
+
+    <!-- About -->
+    <string name="about_version">Nimovo TV · Sürüm %1$s</string>
+    <string name="about_open_source">Açık kaynak · GPL-3.0</string>
+    <string name="about_source">Kaynak kod</string>
+    <string name="about_licences">Lisanslar</string>
+    <string name="about_trademark">iPhone ve iPad, Apple Inc.\'in ticari markalarıdır. Nimovo, Apple ile bağlantılı değildir.</string>
+    <string name="advanced">Gelişmiş</string>
+    <string name="low_latency">Düşük gecikme</string>
+    <string name="tech_details">Teknik bilgiler</string>
+    <string name="stats_picture">%1$d×%2$d · %3$.0f fps</string>
+    <string name="stats_lag">Gecikme (telefondan ekrana): %s</string>
+    <string name="stats_round_trip">Gidiş-dönüş: %d ms</string>
+    <string name="stats_frames">Kare %1$d · kayıp %2$d · %3$.1f MB</string>
+    <string name="stats_decoder">Çözücü gecikmesi: %s</string>
+    <string name="stats_audio">Ses gecikmesi: %s</string>
+    <string name="stats_ms">%.0f ms</string>
+</resources>
