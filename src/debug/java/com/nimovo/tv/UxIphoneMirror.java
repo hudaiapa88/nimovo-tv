@@ -128,6 +128,9 @@ final class UxIphoneMirror implements IphoneMirror {
 		list.add(new Licences.Entry("UxPlay", "GPL-3.0-or-later", "gpl-3.0.txt"));
 		list.add(new Licences.Entry("playfair", "GPL-3.0-only", "gpl-3.0.txt"));
 		list.add(new Licences.Entry("llhttp", "MIT", "mit_llhttp.txt"));
+		list.add(new Licences.Entry("csrp (UxPlay lib/srp.c)", "MIT", "mit_csrp.txt"));
+		list.add(new Licences.Entry("time64 (libplist)", "MIT", "mit_time64.txt"));
+		list.add(new Licences.Entry("jsmn (libplist)", "MIT", "mit_jsmn.txt"));
 		list.add(new Licences.Entry("libplist 2.6.0", "LGPL-2.1-or-later", "lgpl-2.1.txt"));
 		list.add(new Licences.Entry("OpenSSL 3.5", "Apache-2.0", "apache-2.0.txt"));
 		list.add(new Licences.Entry("CastBay", "GPL-3.0-only", "gpl-3.0.txt"));

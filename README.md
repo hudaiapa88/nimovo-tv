@@ -130,9 +130,10 @@ their licences are listed in [NOTICE.md](NOTICE.md).
 ## Trademarks
 
 "Nimovo", the Nimovo logo, app icon, lockup and banner are trademarks of Apadev. The GPL covers
-the code and the other files in this repository, but it grants no right to use these marks. If
-you distribute a modified version, give it a different name and icon so nobody mistakes it for
-the official app.
+the code and the other files in this repository except the brand images, which may be
+redistributed unmodified as part of Nimovo TV but are not licensed under the GPL, and it grants
+no right to use these marks. If you distribute a modified version, give it a different name and
+icon so nobody mistakes it for the official app.
 
 iPhone and iPad are trademarks of Apple Inc. This project is not affiliated with, endorsed by or
 sponsored by Apple.

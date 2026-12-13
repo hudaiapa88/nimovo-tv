@@ -20,6 +20,9 @@ It contains or is derived from:
   and lib/fairplay_playfair.c are built exactly as upstream ships them. Local changes:
   patches/*.patch (see patches/README.md).
 - llhttp (bundled in UxPlay lib/llhttp), MIT, Copyright Fedor Indutny, 2018.
+- csrp (UxPlay lib/srp.c), MIT, Copyright (c) 2010, 2013 Tom Cocagne; modified 2023 by fduncanh.
+- time64.c (libplist src/time64.c), MIT, Copyright (c) 2007-2010 Michael G Schwern.
+- jsmn.c (libplist src/jsmn.c), MIT, Copyright (c) 2010 Serge A. Zaitsev.
 - libplist 2.6.0 (https://github.com/libimobiledevice/libplist), LGPL-2.1-or-later,
   Copyright (c) 2009-2023 Nikias Bassen, (c) 2010-2015 Martin Szulecki,
   (c) 2008 Zach C. and the other authors named in each file.
