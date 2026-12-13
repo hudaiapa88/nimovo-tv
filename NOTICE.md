@@ -26,9 +26,9 @@ sponsored by Apple.
 |---|---|---|---|---|
 | UxPlay (`lib/` only) | `6bcf38ee941127c4985ca77e8c91f4a33a9efe62` (master, 2026-12-12, after v1.73.7) | GPL-3.0-or-later; some files LGPL-2.1-or-later; `lib/playfair` GPL-3.0-only (`lib/playfair/LICENSE.md`) | https://github.com/FDH2/UxPlay | iPhone screen-mirroring protocol. Copyright (C) 2011-2018 Juho Vaha-Herttua, (c) 2019 dsafa22, (c) 2024 fduncanh, (C) 2019 Florian Draschbacher, (C) 2020 Jaslo Ziska, (c) 2010 Tom Cocagne and the other authors named in each file. `lib/playfair`, `lib/fairplay_v2` and `lib/fairplay_playfair.c` are compiled exactly as upstream ships them, from the submodule; this repository contains no copy of them. Local changes are the patches in `mirror/patches/`, applied to build-directory copies (see `mirror/patches/README.md`). |
 | llhttp (bundled in UxPlay `lib/llhttp`) | as in the UxPlay pin | MIT | https://github.com/nodejs/llhttp | HTTP parser. Copyright Fedor Indutny, 2018. |
-| csrp (UxPlay `lib/srp.c`) | as in the UxPlay pin | MIT | https://github.com/cocagne/csrp | SRP pairing. Copyright (c) 2010, 2013 Tom Cocagne; modified 2023 by fduncanh. Licence text: `src/debug/assets/licences/mit_csrp.txt`. |
-| time64.c (libplist `src/time64.c`) | as in the libplist pin | MIT | https://github.com/libimobiledevice/libplist | 64-bit time. Copyright (c) 2007-2010 Michael G Schwern. Licence text: `src/debug/assets/licences/mit_time64.txt`. |
-| jsmn.c (libplist `src/jsmn.c`) | as in the libplist pin | MIT | https://github.com/libimobiledevice/libplist | JSON parser. Copyright (c) 2010 Serge A. Zaitsev. Licence text: `src/debug/assets/licences/mit_jsmn.txt`. |
+| csrp (UxPlay `lib/srp.c`) | as in the UxPlay pin | MIT | https://github.com/cocagne/csrp | SRP pairing. Copyright (c) 2010, 2013 Tom Cocagne; modified 2023 by fduncanh. Licence text: `src/main/assets/licences/mit_csrp.txt`. |
+| time64.c (libplist `src/time64.c`) | as in the libplist pin | MIT | https://github.com/libimobiledevice/libplist | 64-bit time. Copyright (c) 2007-2010 Michael G Schwern. Licence text: `src/main/assets/licences/mit_time64.txt`. |
+| jsmn.c (libplist `src/jsmn.c`) | as in the libplist pin | MIT | https://github.com/libimobiledevice/libplist | JSON parser. Copyright (c) 2010 Serge A. Zaitsev. Licence text: `src/main/assets/licences/mit_jsmn.txt`. |
 | libplist | 2.6.0, `2117b8fdb6b4096455bd2041a63e59a028120136` | LGPL-2.1-or-later | https://github.com/libimobiledevice/libplist | Property lists. Copyright (c) 2009-2023 Nikias Bassen, (c) 2010-2015 Martin Szulecki, (c) 2008 Zach C. and the other authors named in each file. |
 | OpenSSL (`libcrypto` only, static) | `openssl-3.5.10` (3.5 LTS), `938b2b47eb2a7c2d12fd0f23aa14b560249883ca` | Apache-2.0 | https://github.com/openssl/openssl | Cryptography for UxPlay's pairing and stream decryption. Built by `mirror/tools/build_openssl*.sh`; the build copies its licence to `mirror/prebuilt/<abi>/OPENSSL_LICENSE.txt`. |
 
@@ -61,5 +61,4 @@ sponsored by Apple.
 | Nimovo brand images (`src/main/res/mipmap-*/ic_launcher*.png`, `src/main/res/drawable-*/banner.png`, `lockup.png`, `mark.png`) | (c) Apadev; may be redistributed unmodified as part of Nimovo TV. Not licensed under the GPL; the Nimovo name and marks are reserved. Modified versions must replace them. | made for this project | - |
 
 The fonts were subset with `tools/build_fonts.py` (fontTools). The app shows these notices and
-the full licence texts under Menu → About (`src/main/assets/licences/`, and in builds with
-mirroring also `src/debug/assets/licences/`).
+the full licence texts under Menu → About (`src/main/assets/licences/`).

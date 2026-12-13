@@ -4,10 +4,7 @@ package com.nimovo.tv;
 
 import android.content.Context;
 
-/**
- * Debug builds link the GPL :mirror module (build.gradle debugImplementation), so they get the
- * real iPhone screen mirroring receiver. src/release has a stand-in with the same name.
- */
+/** Every build links the GPL :mirror module (ADR-062), so every build gets the real iPhone receiver. */
 final class IphoneMirrors {
 	private IphoneMirrors() {
 	}

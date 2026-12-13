@@ -19,7 +19,7 @@ public class SourceOfferTest {
 	public void mirrorBuildsOfferTheSource() {
 		boolean mirrorBundled;
 		try {
-			Class.forName("com.nimovo.tv.UxIphoneMirror");  // src/debug only, the :mirror side
+			Class.forName("com.nimovo.tv.UxIphoneMirror");  // the :mirror side, in every build
 			mirrorBundled = true;
 		} catch (ClassNotFoundException absent) {
 			mirrorBundled = false;

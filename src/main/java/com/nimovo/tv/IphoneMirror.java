@@ -7,10 +7,8 @@ import java.util.List;
 
 /**
  * iPhone screen mirroring as the app sees it (ADR-062, mirror/INTEGRATION.md). The real
- * receiver lives in the GPL {@code :mirror} module, which only debug builds link until design
- * step 5; {@code IphoneMirrors.create} gives the real one there (src/debug) and a stand-in
- * that is never available in release builds (src/release). Nothing in src/main names a
- * {@code com.nimovo.tv.mirror} class, so release builds compile without it.
+ * receiver lives in the GPL {@code :mirror} module, which every build links;
+ * {@code IphoneMirrors.create} wraps it in {@link UxIphoneMirror}.
  *
  * <p>Threads: every method is called on the main thread. Listener methods marked "main" arrive
  * on the main thread; the hot-path ones run on the protocol threads and must copy the data

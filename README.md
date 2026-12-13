@@ -20,8 +20,8 @@ via the NDK) for iPhone screen mirroring.
 
 | Build | Contains |
 |---|---|
-| `assembleDebug` (this repository) | Everything, including iPhone screen mirroring (`:mirror`, armeabi-v7a and arm64-v8a). |
-| `assembleRelease` / `bundleRelease` | Phone and web games only. **The build published on the Play Store carries no mirroring code**: `:mirror` is a debug-only dependency, and the `checkReleaseHasNoMirror` task fails the release if any mirroring class or the module reaches it. |
+| `assembleDebug` | Everything, including iPhone screen mirroring (`:mirror`, armeabi-v7a and arm64-v8a). |
+| `assembleRelease` / `bundleRelease` | The same app, signed for release. **The Play Store build carries iPhone screen mirroring too**; `checkReleaseHasMirror` (run by `copyBundle`) fails a bundle without the receiver. |
 
 ## Building
 
@@ -64,7 +64,7 @@ for the one OpenSSL step.
 
    ```sh
    export ANDROID_HOME=<Android SDK>          # or write sdk.dir into local.properties
-   ./gradlew assembleDebug assembleRelease testDebugUnitTest checkReleaseHasNoMirror
+   ./gradlew assembleDebug assembleRelease testDebugUnitTest
    ```
 
    The debug APK is in `build/outputs/apk/debug/`. `./gradlew copyApk` also copies it to
@@ -100,8 +100,6 @@ or set `NIMOVO_TV_STORE_FILE`, `NIMOVO_TV_STORE_PASSWORD`, `NIMOVO_TV_KEY_ALIAS`
 | Path | What |
 |---|---|
 | `src/main/` | The app: stream receiver, decoder, audio, pairing, menus, About screen. |
-| `src/debug/` | Wires iPhone screen mirroring into the app (`UxIphoneMirror`) and the GPL notices shown with it. |
-| `src/release/` | Stand-in that reports mirroring as unavailable. |
 | `mirror/` | The `:mirror` library: Java receiver layer, JNI glue, UxPlay patches, OpenSSL build scripts. |
 | `mirror/third_party/` | UxPlay, libplist and OpenSSL as git submodules at pinned commits; `CMakeLists.txt` compiles the unmodified UxPlay and libplist sources. |
 | `tools/build_fonts.py` | Rebuilds the bundled font subsets. |

@@ -43,7 +43,7 @@ public class LicencesTest {
 	/** ADR-062: no protocol trademark in anything a person sees (strings, assets). */
 	@Test
 	public void noProtocolTrademarkInResourcesOrAssets() throws Exception {
-		for (String dir : new String[]{"src/main/res", "src/main/assets", "src/debug/assets"}) {
+		for (String dir : new String[]{"src/main/res", "src/main/assets"}) {
 			scan(new File(dir));
 		}
 	}

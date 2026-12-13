@@ -3,7 +3,7 @@
 //
 // Nimovo TV receiver app.
 //   gradlew assembleDebug     debug APK (with iPhone screen mirroring, :mirror)
-//   gradlew assembleRelease   release APK (no :mirror code; see checkReleaseHasNoMirror)
+//   gradlew assembleRelease   release APK (also with :mirror; copyBundle checks the bundle)
 //   gradlew copyApk / copyBundle   copy the debug APK / release bundle to build/dist/
 //
 // Release signing is optional. With no key configured the release is built unsigned
@@ -35,8 +35,8 @@ android {
         // Android TV 7+; low-latency decoding and the TV's game mode need 11+.
         minSdk 24
         targetSdk 36
-        versionCode 6
-        versionName '0.6.0'
+        versionCode 8
+        versionName '0.6.2'
     }
 
     signingConfigs {
@@ -79,12 +79,9 @@ android {
 dependencies {
     // QR on the waiting screen (ADR-058); Apache-2.0
     implementation 'com.google.zxing:core:3.5.3'
-    // iPhone screen mirroring (:mirror, UxPlay-based, GPL-3.0-only): debug builds only for now.
-    // The Play Store release carries no mirroring code. Only src/debug names :mirror classes
-    // (UxIphoneMirror behind the IphoneMirror interface); src/release has a stand-in that is never
-    // available, so release builds compile and hide the feature. checkReleaseHasNoMirror below
-    // enforces this.
-    debugImplementation project(':mirror')
+    // iPhone screen mirroring (ADR-062): GPL, UxPlay-based, in every build including the Play
+    // release (source: github.com/hudaiapa88/nimovo-tv, About shows its QR and the licences).
+    implementation project(':mirror')
     // JVM tests of the pure logic (SourceArbiter, TvFlow, MenuModel, Licences): gradlew testDebugUnitTest
     testImplementation 'junit:junit:4.13.2'
     // JVM screen renders of every TV screen (test only, never shipped): Robolectric native graphics.
@@ -109,27 +106,19 @@ tasks.register('copyBundle', Copy) {
     rename { 'nimovo_tv_release.aab' }
 }
 
-// The release must carry no :mirror code (the debugImplementation note above): fails
-// when :mirror reaches the release runtime classpath or a com/nimovo/tv/mirror class is compiled
-// into the release. assembleRelease and bundleRelease (so copyBundle) run it first.
-tasks.register('checkReleaseHasNoMirror') {
-    dependsOn 'compileReleaseJavaWithJavac'
+// The Play bundle must carry the iPhone receiver (ADR-062): fails when the release bundle has no
+// libnimovo_mirror.so for an ABI it ships. copyBundle runs it.
+tasks.register('checkReleaseHasMirror') {
+    dependsOn 'bundleRelease'
     doLast {
-        def mirrorDeps = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents.findAll {
-            it.id instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier && it.id.projectPath == ':mirror'
+        def aab = fileTree(layout.buildDirectory.dir('outputs/bundle/release')) { include '*-release.aab' }.singleFile
+        def names = new java.util.zip.ZipFile(aab).withCloseable { z -> z.entries().collect { it.name } }
+        ['arm64-v8a', 'armeabi-v7a'].each { abi ->
+            if (!names.contains("base/lib/$abi/libnimovo_mirror.so".toString())) {
+                throw new GradleException("release bundle has no libnimovo_mirror.so for $abi")
+            }
         }
-        if (!mirrorDeps.isEmpty()) {
-            throw new GradleException('release runtime classpath contains :mirror (GPL); it must stay debug-only')
-        }
-        def classes = fileTree(layout.buildDirectory.dir('intermediates/javac/release')) {
-            include '**/com/nimovo/tv/mirror/**'
-        }
-        if (!classes.isEmpty()) {
-            throw new GradleException('release classes contain com/nimovo/tv/mirror: ' + classes.files.first())
-        }
-        logger.lifecycle('checkReleaseHasNoMirror: release carries no :mirror code')
+        logger.lifecycle('checkReleaseHasMirror: release bundle carries the iPhone receiver')
     }
 }
-tasks.matching { it.name == 'assembleRelease' || it.name == 'bundleRelease' }.configureEach {
-    dependsOn 'checkReleaseHasNoMirror'
-}
+tasks.named('copyBundle') { dependsOn 'checkReleaseHasMirror' }

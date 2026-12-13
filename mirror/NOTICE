@@ -8,8 +8,8 @@ code licensed GPL-3.0 without an "or later" grant (CastBay, jqssun's receiver,
 moonlight-android, UxPlay lib/playfair), so the module as a whole, and any app that links it,
 can be conveyed only under GPL-3.0. New code written for it is offered under
 GPL-3.0-or-later where its own header says so. Any app that links this module is a combined
-work under the GPL: whoever ships that app must offer its complete corresponding source. The app currently depends on this module in debug builds only
-(../build.gradle); the Play Store release carries none of it.
+work under the GPL: whoever ships that app must offer its complete corresponding source. The app depends on this module in every build, including the Play Store release
+(../build.gradle).
 
 It contains or is derived from:
 

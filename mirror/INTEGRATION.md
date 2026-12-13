@@ -4,8 +4,7 @@
 A record of how the app (`src/`) uses the `:mirror` module so an iPhone can mirror its screen to
 Nimovo TV. All steps below are done and in this repository: the native receiver, its glue and the
 Java layer in `mirror/src/main/java/com/nimovo/tv/mirror/`; the app side in
-`src/debug/java/com/nimovo/tv/UxIphoneMirror.java` and `IphoneMirrors.java` (the stand-in for
-release builds is `src/release/java/com/nimovo/tv/IphoneMirrors.java`), the `IphoneMirror`
+`src/main/java/com/nimovo/tv/UxIphoneMirror.java` and `IphoneMirrors.java`, the `IphoneMirror`
 interface, `SourceArbiter`, the `MainActivity`, `VideoDecoder` and `AudioPlayer` changes, and the
 `iphone_*` strings in `src/main/res/values*/strings.xml`. Read it when changing the integration.
 
@@ -20,11 +19,7 @@ Rules that hold throughout:
   `values-tr/strings.xml` (tr).
 - **Minimal UI:** add one quiet hint line, the PIN screen and two menu items. No popups.
 - **Phase 1 is foreground only**, from `onStart` to `onStop`. No service, no boot receiver.
-- **Debug builds only.** `../build.gradle` has `debugImplementation project(':mirror')`
-  so the Play Store release never carries the mirroring code (NOTICE); `:mirror` builds no
-  release variant at all. Only `src/debug` names `com.nimovo.tv.mirror` classes: code in
-  `src/main` that used them would make `bundleRelease` stop compiling, and
-  `checkReleaseHasNoMirror` fails a release that carries any of it.
+- **Every build carries it**, the Play release included: `../build.gradle` has `implementation project(':mirror')`.
 
 ## 0. What `:mirror` gives the app
 
