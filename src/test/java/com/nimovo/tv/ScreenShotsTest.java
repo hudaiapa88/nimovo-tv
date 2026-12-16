@@ -96,9 +96,8 @@ public class ScreenShotsTest {
 			s.pairing(false);
 			s.pairing(true);
 		});
-		shot("home_iphone_unavailable_weak_wifi", s -> {
+		shot("home_weak_wifi", s -> {
 			s.pairing(false);
-			s.set("iphoneDiscoverable", Boolean.FALSE);
 			s.set("weakSignal", true);
 		});
 		shot("home_long_name", s -> s.pairing(false), "Living Room Television Upstairs Corner");
@@ -145,8 +144,7 @@ public class ScreenShotsTest {
 		});
 		// L1, L2
 		shot("lost_web", s -> s.lost(SourceArbiter.Source.PHONE, false));
-		shot("lost_web_tip", s -> s.lost(SourceArbiter.Source.PHONE, true));
-		shot("lost_web_tip_hint", s -> {
+		shot("lost_web_hint", s -> {
 			s.lost(SourceArbiter.Source.PHONE, true);
 			s.idle(TvFlow.BACK_HINT_AFTER_MS);
 		});
@@ -325,7 +323,6 @@ public class ScreenShotsTest {
 			set("iphoneEnabled", true);
 			set("shown", null);
 			set("shownLayer", null);
-			set("cardALayout", 0);
 			set("startedAt", SystemClock.uptimeMillis());
 			View layout = (View) call("buildLayout");
 			activity.setContentView(layout);

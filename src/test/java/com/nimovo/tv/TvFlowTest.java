@@ -97,28 +97,6 @@ public class TvFlowTest {
 	}
 
 	@Test
-	public void cableTipOnlyOnTheSecondPhoneDropWithinTenMinutes() {
-		flow.streamStarted(PHONE, 0);
-		flow.streamEnded(PHONE, true, 1000);
-		assertFalse(flow.lostTip());
-		flow.streamStarted(PHONE, 2000);
-		flow.streamEnded(PHONE, true, 3000);
-		assertTrue(flow.lostTip());
-		flow.streamStarted(PHONE, 4000);
-		flow.streamEnded(PHONE, true, 3000 + TvFlow.TIP_WINDOW_MS + 1);
-		assertFalse("the window restarts from the last drop", flow.lostTip());
-	}
-
-	@Test
-	public void iphoneDropNeverShowsTheCableTip() {
-		flow.streamStarted(PHONE, 0);
-		flow.streamEnded(PHONE, true, 10);
-		flow.streamStarted(IPHONE, 20);
-		flow.streamEnded(IPHONE, true, 30);
-		assertFalse(flow.lostTip());
-	}
-
-	@Test
 	public void noFrameInFifteenSecondsIsNoPictureThenHome() {
 		flow.streamStarted(PHONE, 0);
 		assertEquals(TvFlow.Timeout.NONE, flow.tick(TvFlow.CONNECTING_FOR_MS - 1));

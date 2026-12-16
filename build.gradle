@@ -35,8 +35,8 @@ android {
         // Android TV 7+; low-latency decoding and the TV's game mode need 11+.
         minSdk 24
         targetSdk 36
-        versionCode 8
-        versionName '0.6.2'
+        versionCode 9
+        versionName '0.6.3'
     }
 
     signingConfigs {

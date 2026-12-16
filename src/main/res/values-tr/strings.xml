@@ -7,21 +7,17 @@
     <string name="home_pair_title">Bu TV\'yi ailene bağla</string>
     <string name="home_play_title">Telefonda bir oyun aç</string>
     <string name="home_play_line">Oyunda “TV\'de oyna”ya bas, bu TV\'yi seç</string>
-    <string name="pair_hint">Okut ya da kodu gir</string>
     <string name="cd_pair_qr">Bu TV\'yi eşleştirme kodu</string>
     <string name="paired_title">Ailene bağlı</string>
     <string name="paired_now">Ailene eklendi</string>
-    <string name="home_no_internet">İnternet yok: geri gelince kod görünür</string>
+    <string name="home_no_internet">İnternet yok</string>
     <string name="iphone_title">iPhone ekran yansıtma</string>
-    <string name="iphone_hint">Denetim Merkezi\n→ Ekran Yansıtma</string>
-    <string name="iphone_unavailable">Bu ağda kullanılamıyor</string>
     <string name="net_weak">Wi-Fi sinyali zayıf</string>
 
     <!-- Streams -->
     <string name="connecting">Bağlanıyor…</string>
     <string name="lost">Bağlantı koptu</string>
     <string name="lost_retrying">Yeniden bağlanıyor</string>
-    <string name="lost_tip">Sık kopuyorsa TV\'yi kabloyla modeme bağla</string>
     <string name="iphone_lost_sub">iPhone\'da Ekran Yansıtma\'yı yeniden başlat</string>
     <string name="iphone_pin_title">Bu kodu iPhone\'una gir</string>
     <string name="back_hint_home">Geri: ana ekran</string>

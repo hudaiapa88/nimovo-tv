@@ -110,12 +110,9 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	/** With the code: the title, the QR and the card's padding at font scale 1.3. */
 	private static final int CARDS_HEIGHT = 354;
 	/** Paired or without internet: a short text block, so a lower card (less empty white). */
-	private static final int CARDS_HEIGHT_TEXT = 300;
+	private static final int CARDS_HEIGHT_TEXT = 260;
 	private static final int CARD_PAD = 28;
-	private static final int CARD_A_WIDTH = 560;
-	private static final int CARD_A_ALONE = 640;
-	/** Card B (iPhone) is secondary: narrower than card A. */
-	private static final int CARD_B_WIDTH = 280;
+	private static final int CARD_WIDTH = 640;
 
 	private enum Overlay { NONE, MENU, ACCESS, DIALOG, ABOUT, LICENCE }
 
@@ -145,8 +142,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	private boolean iphoneEnabled;
 	private int iphoneAccess;
 	private boolean ownMdns;
-	/** null until the receiver answered; then whether iPhones can see the TV. */
-	private Boolean iphoneDiscoverable;
 
 	// pairing (TvLink)
 	private boolean paired;
@@ -203,7 +198,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	private Drawable qrPending;
 	private TextView pairUrl;
 	private TextView codeText;
-	private TextView pairHint;
 	private LinearLayout pairedBox;
 	private TextView playLine;
 	private View pairedChip;
@@ -214,9 +208,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	/** The greeting is showing, or fading out before the card's content comes back. */
 	private boolean greetShown;
 	private boolean greetLeaving;
-	private LinearLayout cardB;
-	private ImageView cardBIcon;
-	private TextView cardBSteps;
 	private View weakChip;
 	private FrameLayout center;
 	private ImageView centerIcon;
@@ -229,7 +220,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	/** The centre screen's buttons (TvFlow.buttons): primary orange, secondary on night; tag = its action. */
 	private LinearLayout centerPrimary;
 	private LinearLayout centerSecondary;
-	private TextView tip;
 	/** "Back: home" under the lost screen and "Back: cancel" under the PIN, BACK_HINT_AFTER_MS in. */
 	private View lostHint;
 	private FrameLayout pinLayer;
@@ -256,8 +246,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	private Overlay overlay = Overlay.NONE;
 	/** The panel opened with Back on a stream: Back again ends the stream (Back x3 leaves the app). */
 	private boolean menuFromBack;
-	/** Card A's width as laid out: 0 none yet, 1 beside card B, 2 alone and centred. */
-	private int cardALayout;
 	private TvFlow.Screen shown;
 	/** When {@link #shown} last changed (uptime ms): the Back hint waits from here. */
 	private long shownAt;
@@ -406,7 +394,7 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
 	}
 
-	/** Home: the header (logo, the TV's one name, Settings), card A (open a game) and card B (iPhone). */
+	/** Home: the header (logo, the TV's one name, Settings) and one card (pair the TV, or open a game). */
 	private View buildHome() {
 		home = new FrameLayout(this);
 		home.setBackground(style.backdrop(this));
@@ -449,8 +437,8 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 
 		cards = new LinearLayout(this);
 		cards.setOrientation(LinearLayout.HORIZONTAL);
-		cards.addView(buildCardA());
-		cards.addView(buildCardB());
+		cards.setGravity(Gravity.CENTER_HORIZONTAL);
+		cards.addView(buildCardA(), new LinearLayout.LayoutParams(style.px(CARD_WIDTH), ViewGroup.LayoutParams.MATCH_PARENT));
 		home.addView(cards, cardsPlace(CARDS_HEIGHT));
 		cardsHeight = CARDS_HEIGHT;
 
@@ -519,9 +507,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		LinearLayout.LayoutParams codePlace = topSpaced(6);
 		codePlace.width = ViewGroup.LayoutParams.MATCH_PARENT;
 		words.addView(codeText, codePlace);
-		pairHint = style.text(this, TvStyle.T_META, TvStyle.INK_3, style.body);
-		pairHint.setText(R.string.pair_hint);
-		words.addView(pairHint, topSpaced(6));
 		LinearLayout.LayoutParams wordsPlace = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
 		wordsPlace.setMarginStart(style.px(20));
 		codeRow.addView(words, wordsPlace);
@@ -531,8 +516,10 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 
 		pairedBox = new LinearLayout(this);
 		pairedBox.setOrientation(LinearLayout.VERTICAL);
+		pairedBox.setGravity(Gravity.CENTER_HORIZONTAL);
 		playLine = style.text(this, TvStyle.T_BODY_L, TvStyle.INK_2, style.bodyStrong);
 		playLine.setText(R.string.home_play_line);
+		playLine.setGravity(Gravity.CENTER);
 		pairedBox.addView(playLine);
 		LinearLayout chip = new LinearLayout(this);
 		chip.setOrientation(LinearLayout.HORIZONTAL);
@@ -576,26 +563,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		cardA.addView(greeting, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
 				ViewGroup.LayoutParams.MATCH_PARENT));
 		return cardA;
-	}
-
-	private View buildCardB() {
-		cardB = new LinearLayout(this);
-		cardB.setOrientation(LinearLayout.VERTICAL);
-		cardB.setBackground(style.card(TvStyle.SKY, 28, TvStyle.CARD_EDGE));
-		cardB.setPadding(style.px(CARD_PAD), style.px(24), style.px(CARD_PAD), style.px(28));
-		cardBIcon = new ImageView(this);
-		cardBIcon.setImageResource(R.drawable.ic_phone);
-		cardBIcon.setImageTintList(ColorStateList.valueOf(TvStyle.BLUE_INK));
-		cardB.addView(cardBIcon, new LinearLayout.LayoutParams(style.px(48), style.px(48)));
-		TextView title = style.text(this, TvStyle.T_H2, TvStyle.INK, style.head);
-		title.setText(R.string.iphone_title);
-		cardB.addView(title, topSpaced(16));
-		cardBSteps = style.text(this, TvStyle.T_BODY_L, TvStyle.INK_2, style.bodyStrong);
-		cardB.addView(cardBSteps, topSpaced(12));
-		LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(style.px(CARD_B_WIDTH), ViewGroup.LayoutParams.MATCH_PARENT);
-		place.setMarginStart(style.px(24));
-		cardB.setLayoutParams(place);
-		return cardB;
 	}
 
 	/** Connecting, connection lost and the three errors: one centred column, one button at most. */
@@ -668,16 +635,8 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		column.addView(buttons, topSpaced(32 - TvStyle.RING));
 		center.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
 				ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-		// Bottom centre: the cable tip, and under it the Back hint (its room kept, so the tip never jumps).
-		LinearLayout foot = new LinearLayout(this);
-		foot.setOrientation(LinearLayout.VERTICAL);
-		foot.setGravity(Gravity.CENTER_HORIZONTAL);
-		tip = style.text(this, TvStyle.T_META, TvStyle.ON_NIGHT_3, style.body);
-		tip.setText(R.string.lost_tip);
-		foot.addView(tip, topSpaced(0));
 		lostHint = style.backHint(this, R.string.back_hint_home);
-		foot.addView(lostHint, topSpaced(8));
-		center.addView(foot, footPlace());
+		center.addView(lostHint, footPlace());
 		center.setVisibility(View.GONE);
 		return center;
 	}
@@ -1406,7 +1365,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 			return;
 		}
 		endIphoneSession();
-		iphoneDiscoverable = null;
 		acquireMulticast();  // mDNS for the iPhone only; the permission comes with :mirror
 		mirror.start(getString(R.string.tv_display_name, tvName), iphoneAccess, ownMdns);
 	}
@@ -1415,7 +1373,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		endIphoneSession();
 		mirror.stop();
 		releaseMulticast();
-		iphoneDiscoverable = null;
 	}
 
 	/** Whatever the iPhone showed (PIN or picture) goes; the TV goes home if it was on screen. */
@@ -1671,8 +1628,7 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 
 		@Override
 		public void onIphoneDiscoverable(boolean discoverable) {
-			iphoneDiscoverable = discoverable;
-			render();
+			// Nothing on screen says it: home is about Nimovo games only.
 		}
 	};
 
@@ -2279,20 +2235,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 	}
 
 	private void fillHome(long now) {
-		boolean cardB = iphoneBundled && iphoneEnabled;
-		if (cardALayout != (cardB ? 1 : 2)) {
-			cardALayout = cardB ? 1 : 2;
-			this.cardB.setVisibility(cardB ? View.VISIBLE : View.GONE);
-			cardA.setLayoutParams(new LinearLayout.LayoutParams(style.px(cardB ? CARD_A_WIDTH : CARD_A_ALONE),
-					ViewGroup.LayoutParams.MATCH_PARENT));
-			cards.setGravity(cardB ? Gravity.START : Gravity.CENTER_HORIZONTAL);
-		}
-		boolean unavailable = Boolean.FALSE.equals(iphoneDiscoverable);
-		cardBSteps.setText(unavailable ? R.string.iphone_unavailable : R.string.iphone_hint);
-		style.size(cardBSteps, unavailable ? TvStyle.T_META : TvStyle.T_BODY_L);
-		cardBSteps.setTextColor(unavailable ? TvStyle.INK_3 : TvStyle.INK_2);
-		cardBIcon.setAlpha(unavailable ? 0.5f : 1f);
-
 		boolean greet = now < greetingUntil;
 		if (greet != greetShown) {
 			greetShown = greet;
@@ -2311,7 +2253,8 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		boolean textCard = cardContent && !code && !pending;  // paired, or no internet yet: no code
 		cardATitle.setVisibility(cardContent ? View.VISIBLE : View.GONE);
 		cardATitle.setText(textCard ? R.string.home_play_title : R.string.home_pair_title);
-		cardA.setGravity(textCard ? Gravity.CENTER_VERTICAL : Gravity.TOP);
+		cardA.setGravity(textCard ? Gravity.CENTER : Gravity.TOP);
+		cardATitle.setGravity(textCard ? Gravity.CENTER : Gravity.START);
 		int height = textCard ? CARDS_HEIGHT_TEXT : CARDS_HEIGHT;
 		if (height != cardsHeight) {
 			cardsHeight = height;
@@ -2324,7 +2267,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 			qrImage.setBackground(qrGround);
 		}
 		pairUrl.setVisibility(code ? View.VISIBLE : View.GONE);
-		pairHint.setVisibility(code ? View.VISIBLE : View.GONE);
 		codeText.setText(code ? pairCodeText : getString(R.string.pair_code_pending));
 		codeText.setTextColor(code ? TvStyle.INK : TvStyle.INK_3);
 		pairedBox.setVisibility(textCard ? View.VISIBLE : View.GONE);
@@ -2357,7 +2299,6 @@ public class MainActivity extends Activity implements StreamReceiver.Listener, V
 		dots.setVisibility(showDots ? View.VISIBLE : View.GONE);
 		// As much room on the left as the dots take on the right: the text stays centred under the title.
 		lineRow.setPaddingRelative(showDots ? style.px(DOTS_WIDTH) : 0, 0, 0, 0);
-		tip.setVisibility(lost && flow.lostTip() ? View.VISIBLE : View.GONE);
 		List<TvFlow.Action> actions = flow.buttons(SystemClock.uptimeMillis());
 		fillCenterButton(centerPrimary, actions.size() > 0 ? actions.get(0) : null);
 		fillCenterButton(centerSecondary, actions.size() > 1 ? actions.get(1) : null);

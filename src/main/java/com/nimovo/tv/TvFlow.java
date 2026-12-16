@@ -56,8 +56,6 @@ final class TvFlow {
 	static final long NO_PICTURE_FOR_MS = 10_000;
 	/** No network this long before the screen says so (no flicker on a short drop). */
 	static final long OFFLINE_AFTER_MS = 3_000;
-	/** The cable tip shows only on the second drop within this window. */
-	static final long TIP_WINDOW_MS = 10 * 60_000;
 	/** A screen that waits without a button says what Back does once it has shown this long. */
 	static final long BACK_HINT_AFTER_MS = 5_000;
 
@@ -70,9 +68,6 @@ final class TvFlow {
 	private boolean startFailed;
 	private boolean online = true;
 	private long offlineSince;
-	private boolean dropSeen;
-	private long previousDropAt;
-	private boolean tip;
 	/** START_FAILED and NO_PICTURE in a row, until a picture shows or the receiver starts. */
 	private int failures;
 
@@ -101,12 +96,6 @@ final class TvFlow {
 		if (!lost) {
 			goHome();
 			return;
-		}
-		boolean phone = from == SourceArbiter.Source.PHONE;
-		tip = phone && dropSeen && now - previousDropAt <= TIP_WINDOW_MS;
-		if (phone) {
-			dropSeen = true;
-			previousDropAt = now;
 		}
 		stage = Stage.LOST;
 		source = from;
@@ -221,11 +210,6 @@ final class TvFlow {
 
 	boolean playingPhone(long now) {
 		return screen(now) == Screen.PLAYING && source == SourceArbiter.Source.PHONE;
-	}
-
-	/** LOST shows the cable tip: only on the second phone drop within TIP_WINDOW_MS. */
-	boolean lostTip() {
-		return stage == Stage.LOST && tip;
 	}
 
 	/** START_FAILED or NO_PICTURE for the second time in a row or more: the screen adds the power hint. */
